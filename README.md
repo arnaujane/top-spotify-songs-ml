@@ -1,17 +1,14 @@
-# Cas Kaggle · Spotify
+# Classificació del gènere de cançons de Spotify
 
-Anàlisi exploratòria de [Top Spotify songs from 2010–2019](https://www.kaggle.com/datasets/leonardopena/top-spotify-songs-from-20102019-by-year). L’objectiu inicial és estimar la puntuació de popularitat (`pop`).
+Projecte d’aprenentatge automàtic per classificar cançons en sis gèneres a partir de les característiques musicals.
 
-- [Notebook únic](notebooks/projecte.ipynb)
-- [Informe](informe.md)
+## Preparació
 
-## Execució
+1. Descarrega el [Spotify Tracks Dataset de Kaggle](https://www.kaggle.com/datasets/maharshipandya/-spotify-tracks-dataset) i col·loca el fitxer `dataset.csv` a `data/dataset.csv`. El fitxer de dades no està inclòs al repositori.
+2. Crea i activa un entorn virtual de Python.
+3. Instal·la les dependències amb `pip install -r requirements.txt`.
+4. Obre `notebooks/projecte.ipynb` amb Jupyter i executa les cel·les en ordre.
 
-Amb Python 3.14, des d’aquesta carpeta:
+L’explicació de les dades, les decisions de neteja, l’EDA ampliada i la baseline és a `informe.md`. El notebook crea les figures a `figures/`. El test es reserva per a l’avaluació final; abans d’entrenar els models cal revisar el filtre actual de grups amb etiquetes ambigües.
 
-```bash
-python -m pip install -r requirements.txt
-jupyter lab
-```
-
-Obriu `notebooks/projecte.ipynb` i executeu-lo de dalt a baix. El fitxer `data/top10s.csv` original fa servir codificació `cp1252`. El test es reserva per artista amb llavor 42.
+Les alternatives que cal revisar abans de tancar el model i l’avaluació són a [decisions_pendents.md](decisions_pendents.md).
