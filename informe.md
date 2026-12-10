@@ -8,7 +8,7 @@ L’objectiu és predir el gènere d’una cançó a partir de les seves caracte
 
 La font és el [Spotify Tracks Dataset de Kaggle](https://www.kaggle.com/datasets/maharshipandya/-spotify-tracks-dataset). Conté 114.000 registres i 114 gèneres, cadascun amb 1.000 files. Com que tots els gèneres empaten en nombre de registres, n’hem seleccionat sis de coneguts i variats: **classical, hip-hop, jazz, metal, pop i rock**. La mostra inicial conté 6.000 files.
 
-Utilitzem 13 variables relacionades amb l’àudio: durada, ballabilitat, energia, tonalitat, sonoritat, mode, presència de veu, acústica, instrumentalitat, presència de públic, valència, tempo i compàs.
+Analitzem 13 variables relacionades amb l’àudio: durada, ballabilitat, energia, tonalitat, sonoritat, mode, presència de veu, acústica, instrumentalitat, presència de públic, valència, tempo i compàs.
 
 Com a particularitat, la sonoritat (`loudness`) està expressada en decibels, una escala logarítmica.
 
@@ -25,11 +25,11 @@ Hem exclòs tots els grups que contenen més d’una etiqueta entre els sis gèn
 | Files addicionals repetides, retirades       | 1.699 |
 | Mostra després de retirar duplicats          | 3.815 |
 
-La regla és conservadora: dues versions poden compartir artista i títol, i dues cançons diferents podrien tenir els mateixos valors d’àudio. Per tant, podem haver agrupat observacions diferents. A més, que una cançó tingui diversos gèneres no vol dir que les etiquetes siguin errònies.
+La regla és conservadora: dues versions poden compartir artista i títol, i dues cançons diferents podrien tenir els mateixos valors d’àudio. Per tant, podem haver agrupat observacions diferents. A més, que una cançó tingui diversos gèneres no vol dir que les etiquetes siguin errònies. Els resultats descriuen les cançons que tenen un únic gènere segons aquesta regla; els grups amb diversos gèneres queden fora de l’avaluació.
 
 ## 4. Separació i exploració
 
-Hem reservat el 20% de la mostra per al test final i hem deixat el 80% per al desenvolupament: inicialment, 3.052 i 763 cançons, respectivament. Després hem retirat una cançó sospitosa de desenvolupament, que queda amb **3.051**. El test no s’ha modificat. La separació inicial és estratificada segons el gènere. L’exploració i la baseline següents utilitzen només desenvolupament. Com que conservem una sola fila per grup abans de separar, cap grup pot aparèixer als dos conjunts. 
+Hem reservat el 20% de la mostra per al test final i hem deixat el 80% per al desenvolupament: inicialment, 3.052 i 763 cançons, respectivament. Després hem retirat una cançó sospitosa de desenvolupament, que queda amb **3.051**. El test no s’ha modificat. La separació inicial és estratificada segons el gènere. La validació creuada també és estratificada i hem comprovat que els grups no es comparteixin entre entrenament i validació. L’exploració i la comparació de models següents utilitzen només desenvolupament. Com que conservem una sola fila per grup abans de separar, cap grup pot aparèixer als dos conjunts. 
 
 Després de la neteja, les classes deixen d’estar perfectament equilibrades:
 
@@ -58,14 +58,14 @@ La correlació de Pearson entre energia i acousticness és aproximadament −0,8
 
 ### Quines columnes utilitzem?
 
-| Tipus i funció         | Columnes                                          | Decisió                                                                                                                             |
-| ---------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Identificador exportat | `Unnamed: 0`                                      | No entra al model: és un índex del fitxer.                                                                                          |
-| Identitat i text       | `track_id`, `artists`, `album_name`, `track_name` | No entren al model; ajuden a identificar duplicats i a interpretar errors.                                                          |
-| Grup calculat          | `grup`                                            | Serveix per controlar duplicats; no és una característica musical.                                                                  |
-| Metadades              | `popularity`, `explicit`                          | Fora de les entrades actuals perquè la pregunta se centra en característiques d’àudio. Això no demostra que no siguin predictives.  |
-| Àudio                  | Les 13 variables indicades a l’apartat 2          | Es mantenen com a candidates. `key` és nominal, `mode` és binari i `time_signature` és discret; la resta inclou mesures numèriques. |
-| Objectiu               | `track_genre`                                     | És el gènere que volem predir, no una entrada.                                                                                      |
+| Tipus i funció         | Columnes                                          | Decisió                                                                                                                            |
+| ---------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Identificador exportat | `Unnamed: 0`                                      | No entra al model: és un índex del fitxer.                                                                                         |
+| Identitat i text       | `track_id`, `artists`, `album_name`, `track_name` | No entren al model; ajuden a identificar duplicats i a interpretar errors.                                                         |
+| Grup calculat          | `grup`                                            | Serveix per controlar duplicats; no és una característica musical.                                                                 |
+| Metadades              | `popularity`, `explicit`                          | `popularity` queda fora; `explicit` es prova als models. |
+| Àudio                  | Les 13 variables indicades a l’apartat 2          | Excloem `key` dels models; `mode` és binari i `time_signature` és discret.                                                         |
+| Objectiu               | `track_genre`                                     | És el gènere que volem predir, no una entrada.                                                                                     |
 
 No hi ha cap `NaN` explícit a desenvolupament, ni tan sols a les metadades. 
 
@@ -86,14 +86,6 @@ A desenvolupament hi ha **2 cançons de menys de 30 segons i 36 de més de 10 mi
 El notebook inclou sis gràfics addicionals per comparar ballabilitat, presència de veu, valència, sonoritat, presència de públic i durada entre els gèneres. Les distribucions se solapen: serveixen per explorar possibles senyals.
 
 ![Altres atributs per gènere](figures/07_variables_per_genere.png)
-
-### Medianes per gènere
-
-El mapa compara les medianes de deu característiques musicals. Cada columna té la seva pròpia escala de color: el valor més clar correspon a la mediana més baixa entre gèneres i el més fosc, a la més alta. Això permet comparar gèneres dins d’una mateixa variable, però no la magnitud de les diferències entre variables.
-
-La mediana d’energia és **0,144 en classical** i **0,884 en metal**. En ballabilitat, hip-hop té la mediana més alta (**0,735**), seguida de pop (**0,638**). Les medianes no mostren tota la variabilitat de cada gènere.
-
-![Medianes de les característiques per gènere](figures/13_medianes_genere.png)
 
 ### Solapament entre gèneres
 
@@ -137,17 +129,158 @@ En desenvolupament hi ha **1.989 noms d’artista normalitzats**. Les deu entrad
 
 Hem separat els noms amb `;`, eliminat espais i ignorat majúscules. Una col·laboració compta per a cadascun dels artistes, però només una vegada en el percentatge de cançons amb almenys un dels deu més freqüents. No hem fusionat possibles àlies. La diversitat per gènere depèn també de la mida de cada classe i de com es consignen els crèdits.
 
-## 6. Baseline
+## 6. Comparació de models
 
-Hem utilitzat `DummyClassifier(strategy="most_frequent")`, que prediu sempre la classe més freqüent de l’entrenament de cada fold, sense tenir en compte les característiques musicals. Serveix com a referència mínima: un model útil hauria de millorar-la i, alhora, distingir les classes.
+Hem comparat regressió logística, KNN, SVM i arbre de decisió amb validació creuada estratificada de cinc folds. La mètrica principal és l’**F1 macro**, que dona el mateix pes a cada gènere; també mostrem l’accuracy.
 
-Hem aplicat validació creuada estratificada de cinc folds sobre desenvolupament. El resultat és:
+Hem tret `key` perquè, en les proves amb validació creuada, els models sense aquesta variable han obtingut un F1 macro similar o lleugerament superior. Així simplifiquem les dades d’entrada sense perdre rendiment en aquestes proves. Les variables numèriques s’escalen per a la regressió logística, KNN i SVM; l’arbre no necessita escalat. El preprocessament s’ajusta amb les dades d’entrenament de cada fold.
 
-| Mètrica  | Mitjana | Desviació estàndard entre folds |
-| -------- | -------:| -------------------------------:|
-| Accuracy | 0,2078  | 0,0006                          |
-| F1 macro | 0,0573  | 0,0001                          |
+### Configuracions inicials
 
-L’accuracy indica la proporció de cançons classificades correctament. L’F1 macro fa la mitjana de l’F1 dels sis gèneres i els dona el mateix pes. El valor baix reflecteix que la baseline només prediu una classe i no és capaç de reconèixer les altres. El test encara no s’ha utilitzat per avaluar cap model.
+| Model               | F1 macro | Desviació entre folds | Accuracy |
+| ------------------- | --------:| ---------------------:| --------:|
+| Regressió logística | 0,5981   | 0,0155                | 0,6378   |
+| KNN                 | 0,5232   | 0,0135                | 0,5687   |
+| SVM                 | 0,6033   | 0,0202                | 0,6441   |
+| Arbre de decisió    | 0,4983   | 0,0125                | 0,5264   |
 
-![Matriu de confusió de la baseline](figures/04_baseline.png)
+### Encerts per gènere
+
+El gràfic mostra el percentatge de cançons de cada gènere correctament classificades pels models inicials. Les prediccions provenen de validació creuada sobre desenvolupament.
+
+![Encerts per gènere i model](figures/16_encerts_per_genere.png)
+
+Ens centrarem especialment a entendre les cançons de rock que es confonen amb altres gèneres. En les configuracions inicials, els quatre models encerten menys del 32% de les cançons de rock.
+
+### Cerca d’hiperparàmetres
+
+Hem provat diverses configuracions amb els mateixos folds i hem triat la que obté més F1 macro mitjà.
+
+| Model               | F1 macro | Desviació entre folds | Accuracy |
+| ------------------- | --------:| ---------------------:| --------:|
+| Regressió logística | 0,5981   | 0,0155                | 0,6378   |
+| KNN                 | 0,5807   | 0,0122                | 0,6169   |
+| SVM                 | 0,6091   | 0,0167                | 0,6493   |
+| Arbre de decisió    | 0,5389   | 0,0134                | 0,5752   |
+
+| Model               | Millors paràmetres                          |
+| ------------------- | ------------------------------------------- |
+| Regressió logística | `C=1`                                       |
+| KNN                 | `n_neighbors=21`, `p=1`, `weights=distance` |
+| SVM                 | `kernel=rbf`, `C=10`, `gamma=0.01`          |
+| Arbre de decisió    | `max_depth=None`, `min_samples_leaf=15`     |
+
+![Comparació dels quatre models](figures/04_models_cv.png)
+
+La SVM obté l’F1 macro més alt de les configuracions provades, seguida de la regressió logística. Les puntuacions corresponen a la validació utilitzada per triar els hiperparàmetres.
+
+### Preprocessament i variables
+
+Hem comparat l’escalat actual amb `RobustScaler`, i hem provat d’afegir `key` o de retirar `loudness` per separat. Hem mantingut els hiperparàmetres seleccionats en la cerca anterior i els mateixos cinc folds.
+
+| Model               | Actual | RobustScaler | Amb `key` | Sense `loudness` |
+| ------------------- | ------:| ------------:| ---------:| ----------------:|
+| Regressió logística | 0,5981 | 0,5936       | 0,5968    | 0,5857           |
+| KNN                 | 0,5807 | 0,5585       | 0,5631    | 0,5671           |
+| SVM                 | 0,6091 | 0,5997       | 0,6064    | 0,5986           |
+| Arbre de decisió    | 0,5389 | —            | 0,5385    | 0,5401           |
+
+![Comparació del preprocessament i les variables](figures/17_preprocessament_variables.png)
+
+`RobustScaler` dona un resultat inferior a l’escalat actual en els tres models on s’ha provat. Treure `loudness` redueix l’F1 macro de la regressió logística, KNN i SVM; en l’arbre la diferència és petita. Els hiperparàmetres s’han seleccionat amb aquests mateixos folds, de manera que les puntuacions no són una avaluació independent.
+
+## 7. Errors en les cançons de rock
+
+Hem analitzat les 407 cançons de rock de desenvolupament amb prediccions de validació creuada dels quatre models ajustats. Els hiperparàmetres s’han triat amb els mateixos folds, de manera que aquesta anàlisi no és una avaluació independent del procés de selecció.
+
+![Prediccions de les cançons de rock](figures/18_errors_rock.png)
+
+La SVM classifica **103 cançons com a rock**, **133 com a metal** i **91 com a pop**. Les 80 restants reben altres etiquetes. En els quatre models, les confusions principals són amb metal i pop.
+
+![Coincidència d’errors dels models](figures/19_coincidencia_errors_rock.png)
+
+Els quatre models fallen en **199 cançons** i encerten tots quatre en **34**. Per exemple, els quatre prediuen *505* d’Arctic Monkeys com a metal i *(Because) It’s Christmastime* de Chicago com a pop. El notebook inclou més exemples i les característiques d’aquestes cançons.
+
+![Característiques de les cançons de rock segons la predicció de la SVM](figures/20_caracteristiques_errors_rock.png)
+
+Les cançons de rock que la SVM prediu com a metal tenen una mediana d’energia de **0,829** i una mediana d’acousticness de **0,014**. Les predites com a pop tenen medianes de **0,539** i **0,429**, respectivament. 
+
+## 8. Ponderació de la classe rock
+
+Hem comparat la SVM amb pesos d’1 a 1,5 per a la classe rock, en passos de 0,1.
+
+| Pes de rock | F1 macro | Recall rock | Precision rock | Falses prediccions de rock |
+| -----------:| --------:| -----------:| --------------:| --------------------------:|
+| 1           | 0,6091   | 0,2530      | 0,4412         | 135                        |
+| 1,1         | 0,6132   | 0,2972      | 0,4312         | 162                        |
+| 1,2         | 0,6145   | 0,3488      | 0,3997         | 213                        |
+| 1,3         | 0,6141   | 0,3734      | 0,3868         | 241                        |
+| 1,4         | 0,6131   | 0,3880      | 0,3731         | 264                        |
+| 1,5         | 0,6085   | 0,4126      | 0,3567         | 304                        |
+
+![Efecte del pes de rock en les mètriques i els gèneres](figures/21_pes_rock.png)
+
+El pes **1,2** obté l’F1 macro més alt de l’interval provat: 0,6145. El recall de rock passa de 0,2530 a 0,3488, mentre que la precision baixa de 0,4412 a 0,3997. Les falses prediccions de rock passen de 135 a 213. 
+
+Hem triat el pes **1,2** per a `rock` com a configuració candidata de la SVM.
+
+## 9. Duplicats, ajust conjunt i transformacions
+
+Hem comparat les proves amb cinc folds de desenvolupament i una població comuna de validació de **2.959 cançons**. Hi ha 92 grups amb el mateix artista i títol però amb característiques diferents. Per a la medoide hem comparat les files de cada grup amb escales fixes i n’hem conservat una de real.
+
+| Duplicats | F1 macro | Recall rock | Precision rock |
+| --- | ---: | ---: | ---: |
+| Primera fila | 0,6165 | 0,3556 | 0,4020 |
+| Medoide | 0,6158 | 0,3557 | 0,3999 |
+| Descartar | 0,6161 | 0,3451 | 0,4068 |
+
+La cerca conjunta ha provat 12 combinacions de `C`, `gamma` i pes de rock. La millor manté `C=10`, `gamma=0.01` i pes **1,2**. També hem provat `log1p` sobre la durada, la instrumentalitat i totes dues: la transformació conjunta obté l’F1 macro més alt de les quatre opcions, **0,6182**.
+
+![Comparació de les proves](figures/22_comparacio_proves.png)
+
+En combinar les millors opcions, l’F1 macro passa de **0,6165 a 0,6182** i el recall de rock, de **0,3556 a 0,3532**.
+
+## 10. Random Forest
+
+El Random Forest combina les prediccions de molts arbres de decisió. Hem provat vuit configuracions de profunditat, mida mínima de fulla i pes de rock, amb els mateixos cinc folds que la SVM.
+
+| Model | F1 macro | Desviació entre folds | Recall rock | Precision rock |
+| --- | ---: | ---: | ---: | ---: |
+| SVM, pes 1,2 | 0,6145 | 0,0196 | 0,3488 | 0,3997 |
+| Random Forest | 0,6164 | 0,0138 | 0,3243 | 0,4056 |
+
+La millor configuració del Random Forest utilitza 120 arbres, `max_depth=None`, `min_samples_leaf=2` i pes 1,2 per a rock. La diferència d’F1 macro entre els dos models és petita; la SVM detecta una proporció més alta de cançons de rock.
+
+![Encerts per gènere de la SVM i el Random Forest](figures/23_random_forest.png)
+
+De les **199 cançons de rock** que fallaven els quatre models anteriors, el Random Forest n’encerta **20**. Continua classificant *505* d’Arctic Monkeys com a metal i *Army Dreamers* de Kate Bush com a jazz. Les prediccions són de validació creuada sobre desenvolupament.
+
+## 11. Gradient boosting
+
+El gradient boosting combina arbres construïts successivament. Hem provat vuit configuracions amb i sense `explicit`, utilitzant l’F1 macro per seleccionar-les.
+
+| Variables | F1 macro | Desviació entre folds | Recall rock | Precision rock |
+| --- | ---: | ---: | ---: | ---: |
+| Sense `explicit` | 0,6105 | 0,0205 | 0,3071 | 0,3929 |
+| Amb `explicit` | 0,6117 | 0,0210 | 0,3219 | 0,4088 |
+
+![Gradient boosting amb i sense explicit](figures/25_gradient_boosting.png)
+
+La millor configuració de cada prova utilitza 100 iteracions, `learning_rate=0.05`, `max_leaf_nodes=15` i el mateix pes per a totes les classes. Amb `explicit` l’F1 macro és 0,6117, davant de 0,6164 del Random Forest i 0,6145 de la SVM amb pes 1,2.
+
+## 12. Escalat d’`explicit` i ajust dels models
+
+Hem tornat a ajustar els models amb `explicit` com a variable binària. Per a la regressió logística, KNN i SVM hem comparat el valor 0/1 amb `StandardScaler`; per als arbres hem mantingut 0/1. 
+
+| Model | Tractament d’`explicit` | F1 macro | Recall rock | Precision rock |
+| --- | --- | ---: | ---: | ---: |
+| Regressió logística | Escalada | 0,6029 | 0,3144 | 0,3966 |
+| KNN | 0/1 | 0,5838 | 0,2849 | 0,3632 |
+| SVM, pes 1,2 | Escalada | 0,6143 | 0,3439 | 0,3953 |
+| Arbre de decisió | 0/1 | 0,5392 | 0,1768 | 0,3594 |
+| Random Forest | 0/1 | 0,6158 | 0,3513 | 0,4303 |
+| Gradient boosting | 0/1 | 0,6117 | 0,3219 | 0,4088 |
+
+![Comparació dels models amb explicit ajustada](figures/26_explicit_ajustada.png)
+
+Amb `explicit` i els paràmetres ajustats, el Random Forest obté un F1 macro de **0,6158** i un recall de rock de **0,3513**. Sense `explicit`, la configuració anterior obté **0,6164** i **0,3243**, respectivament. Les puntuacions utilitzen els mateixos folds de cerca i no són una avaluació independent.
