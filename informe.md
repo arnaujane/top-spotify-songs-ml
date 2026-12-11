@@ -58,14 +58,14 @@ La correlació de Pearson entre energia i acousticness és aproximadament −0,8
 
 ### Quines columnes utilitzem?
 
-| Tipus i funció         | Columnes                                          | Decisió                                                                                                                            |
-| ---------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Identificador exportat | `Unnamed: 0`                                      | No entra al model: és un índex del fitxer.                                                                                         |
-| Identitat i text       | `track_id`, `artists`, `album_name`, `track_name` | No entren al model; ajuden a identificar duplicats i a interpretar errors.                                                         |
-| Grup calculat          | `grup`                                            | Serveix per controlar duplicats; no és una característica musical.                                                                 |
-| Metadades              | `popularity`, `explicit`                          | `popularity` queda fora; `explicit` es prova als models. |
-| Àudio                  | Les 13 variables indicades a l’apartat 2          | Excloem `key` dels models; `mode` és binari i `time_signature` és discret.                                                         |
-| Objectiu               | `track_genre`                                     | És el gènere que volem predir, no una entrada.                                                                                     |
+| Tipus i funció         | Columnes                                          | Decisió                                                                    |
+| ---------------------- | ------------------------------------------------- | -------------------------------------------------------------------------- |
+| Identificador exportat | `Unnamed: 0`                                      | No entra al model: és un índex del fitxer.                                 |
+| Identitat i text       | `track_id`, `artists`, `album_name`, `track_name` | No entren al model; ajuden a identificar duplicats i a interpretar errors. |
+| Grup calculat          | `grup`                                            | Serveix per controlar duplicats; no és una característica musical.         |
+| Metadades              | `popularity`, `explicit`                          | `popularity` queda fora; `explicit` es prova als models.                   |
+| Àudio                  | Les 13 variables indicades a l’apartat 2          | Excloem `key` dels models; `mode` és binari i `time_signature` és discret. |
+| Objectiu               | `track_genre`                                     | És el gènere que volem predir, no una entrada.                             |
 
 No hi ha cap `NaN` explícit a desenvolupament, ni tan sols a les metadades. 
 
@@ -228,11 +228,11 @@ Hem triat el pes **1,2** per a `rock` com a configuració candidata de la SVM.
 
 Hem comparat les proves amb cinc folds de desenvolupament i una població comuna de validació de **2.959 cançons**. Hi ha 92 grups amb el mateix artista i títol però amb característiques diferents. Per a la medoide hem comparat les files de cada grup amb escales fixes i n’hem conservat una de real.
 
-| Duplicats | F1 macro | Recall rock | Precision rock |
-| --- | ---: | ---: | ---: |
-| Primera fila | 0,6165 | 0,3556 | 0,4020 |
-| Medoide | 0,6158 | 0,3557 | 0,3999 |
-| Descartar | 0,6161 | 0,3451 | 0,4068 |
+| Duplicats    | F1 macro | Recall rock | Precision rock |
+| ------------ | --------:| -----------:| --------------:|
+| Primera fila | 0,6165   | 0,3556      | 0,4020         |
+| Medoide      | 0,6158   | 0,3557      | 0,3999         |
+| Descartar    | 0,6161   | 0,3451      | 0,4068         |
 
 La cerca conjunta ha provat 12 combinacions de `C`, `gamma` i pes de rock. La millor manté `C=10`, `gamma=0.01` i pes **1,2**. També hem provat `log1p` sobre la durada, la instrumentalitat i totes dues: la transformació conjunta obté l’F1 macro més alt de les quatre opcions, **0,6182**.
 
@@ -244,10 +244,10 @@ En combinar les millors opcions, l’F1 macro passa de **0,6165 a 0,6182** i el 
 
 El Random Forest combina les prediccions de molts arbres de decisió. Hem provat vuit configuracions de profunditat, mida mínima de fulla i pes de rock, amb els mateixos cinc folds que la SVM.
 
-| Model | F1 macro | Desviació entre folds | Recall rock | Precision rock |
-| --- | ---: | ---: | ---: | ---: |
-| SVM, pes 1,2 | 0,6145 | 0,0196 | 0,3488 | 0,3997 |
-| Random Forest | 0,6164 | 0,0138 | 0,3243 | 0,4056 |
+| Model         | F1 macro | Desviació entre folds | Recall rock | Precision rock |
+| ------------- | --------:| ---------------------:| -----------:| --------------:|
+| SVM, pes 1,2  | 0,6145   | 0,0196                | 0,3488      | 0,3997         |
+| Random Forest | 0,6164   | 0,0138                | 0,3243      | 0,4056         |
 
 La millor configuració del Random Forest utilitza 120 arbres, `max_depth=None`, `min_samples_leaf=2` i pes 1,2 per a rock. La diferència d’F1 macro entre els dos models és petita; la SVM detecta una proporció més alta de cançons de rock.
 
@@ -259,10 +259,10 @@ De les **199 cançons de rock** que fallaven els quatre models anteriors, el Ran
 
 El gradient boosting combina arbres construïts successivament. Hem provat vuit configuracions amb i sense `explicit`, utilitzant l’F1 macro per seleccionar-les.
 
-| Variables | F1 macro | Desviació entre folds | Recall rock | Precision rock |
-| --- | ---: | ---: | ---: | ---: |
-| Sense `explicit` | 0,6105 | 0,0205 | 0,3071 | 0,3929 |
-| Amb `explicit` | 0,6117 | 0,0210 | 0,3219 | 0,4088 |
+| Variables        | F1 macro | Desviació entre folds | Recall rock | Precision rock |
+| ---------------- | --------:| ---------------------:| -----------:| --------------:|
+| Sense `explicit` | 0,6105   | 0,0205                | 0,3071      | 0,3929         |
+| Amb `explicit`   | 0,6117   | 0,0210                | 0,3219      | 0,4088         |
 
 ![Gradient boosting amb i sense explicit](figures/25_gradient_boosting.png)
 
@@ -272,15 +272,64 @@ La millor configuració de cada prova utilitza 100 iteracions, `learning_rate=0.
 
 Hem tornat a ajustar els models amb `explicit` com a variable binària. Per a la regressió logística, KNN i SVM hem comparat el valor 0/1 amb `StandardScaler`; per als arbres hem mantingut 0/1. 
 
-| Model | Tractament d’`explicit` | F1 macro | Recall rock | Precision rock |
-| --- | --- | ---: | ---: | ---: |
-| Regressió logística | Escalada | 0,6029 | 0,3144 | 0,3966 |
-| KNN | 0/1 | 0,5838 | 0,2849 | 0,3632 |
-| SVM, pes 1,2 | Escalada | 0,6143 | 0,3439 | 0,3953 |
-| Arbre de decisió | 0/1 | 0,5392 | 0,1768 | 0,3594 |
-| Random Forest | 0/1 | 0,6158 | 0,3513 | 0,4303 |
-| Gradient boosting | 0/1 | 0,6117 | 0,3219 | 0,4088 |
+| Model               | Tractament d’`explicit` | F1 macro | Recall rock | Precision rock |
+| ------------------- | ----------------------- | --------:| -----------:| --------------:|
+| Regressió logística | Escalada                | 0,6029   | 0,3144      | 0,3966         |
+| KNN                 | 0/1                     | 0,5838   | 0,2849      | 0,3632         |
+| SVM, pes 1,2        | Escalada                | 0,6143   | 0,3439      | 0,3953         |
+| Arbre de decisió    | 0/1                     | 0,5392   | 0,1768      | 0,3594         |
+| Random Forest       | 0/1                     | 0,6158   | 0,3513      | 0,4303         |
+| Gradient boosting   | 0/1                     | 0,6117   | 0,3219      | 0,4088         |
 
 ![Comparació dels models amb explicit ajustada](figures/26_explicit_ajustada.png)
 
 Amb `explicit` i els paràmetres ajustats, el Random Forest obté un F1 macro de **0,6158** i un recall de rock de **0,3513**. Sense `explicit`, la configuració anterior obté **0,6164** i **0,3243**, respectivament. Les puntuacions utilitzen els mateixos folds de cerca i no són una avaluació independent.
+
+## 13. Xarxa neuronal
+
+Hem provat una xarxa MLP amb dues capes de 64 i 32 neurones, `alpha=1`, `explicit` escalada i pes 1,2 per a rock.
+
+| Model                        | F1 macro | Desviació entre folds | Recall rock | Precision rock |
+| ---------------------------- | --------:| ---------------------:| -----------:| --------------:|
+| Random Forest amb `explicit` | 0,6158   | 0,0183                | 0,3513      | 0,4303         |
+| MLP                          | 0,6221   | 0,0196                | 0,3783      | 0,3919         |
+
+![Comparació de la xarxa neuronal i el Random Forest](figures/27_mlp.png)
+
+La MLP obté un F1 macro i un recall de rock més alts, però una precision de rock inferior. La configuració s’ha triat amb els mateixos folds de la comparació.
+
+## 14. Comparació final dels candidats
+
+Hem comparat les configuracions seleccionades amb els mateixos cinc folds.
+
+| Model                              | F1 macro | Desviació F1 | Recall rock | Precision rock |
+| ---------------------------------- | --------:| ------------:| -----------:| --------------:|
+| MLP amb `explicit`                 | 0,6221   | 0,0196       | 0,3783      | 0,3919         |
+| Random Forest                      | 0,6164   | 0,0138       | 0,3243      | 0,4056         |
+| Random Forest amb `explicit`       | 0,6158   | 0,0183       | 0,3513      | 0,4303         |
+| SVM, pes 1,2                       | 0,6145   | 0,0196       | 0,3488      | 0,3997         |
+| Gradient boosting amb `explicit`   | 0,6117   | 0,0210       | 0,3219      | 0,4088         |
+| Regressió logística amb `explicit` | 0,6029   | 0,0179       | 0,3144      | 0,3966         |
+| KNN amb `explicit`                 | 0,5838   | 0,0179       | 0,2849      | 0,3632         |
+| Arbre de decisió amb `explicit`    | 0,5392   | 0,0323       | 0,1768      | 0,3594         |
+
+Triem el Random Forest amb `explicit`. Tot i que la MLP obté un F1 macro més alt, preferim el Random Forest. Amb `explicit`, detecta més cançons de rock i té més precision de rock que sense aquesta variable, amb un F1 macro molt semblant.
+
+## 15. Avaluació del model final
+
+Hem entrenat el Random Forest amb tot el conjunt de desenvolupament i l’hem avaluat amb les 763 cançons del test reservat.
+
+![Matriu de confusió del Random Forest al test](figures/28_matriu_confusio_test.png)
+
+| Mètrica | Test |
+| --- | ---: |
+| F1 macro | 0,6280 |
+| Accuracy | 0,6606 |
+| Recall rock | 0,3431 |
+| Precision rock | 0,4118 |
+
+L’F1 macro de test és semblant al de validació creuada (0,6158). El model detecta el 34,3 % de les cançons de rock del test.
+
+## 16. Revisió de les etiquetes
+
+Una revisió no aleatòria d’11 cançons conflictives de desenvolupament mostra etiquetes de rock compatibles amb fonts externes, com [*505*](https://axis.wmg.com/h/sellsheets/2-26-13_3-5-13.pdf#page=3), i casos discutibles, com [*A Que No Me Dejas*](https://music.apple.com/us/album/a-que-no-me-dejas-feat-alejandro-fern%C3%A1ndez-single/1444889608). Les etiquetes poden contribuir als errors, però aquesta mostra no permet quantificar-ne l’efecte ni explicar tots els errors.
