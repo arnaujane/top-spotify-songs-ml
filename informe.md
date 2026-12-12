@@ -321,15 +321,85 @@ Hem entrenat el Random Forest amb tot el conjunt de desenvolupament i l’hem av
 
 ![Matriu de confusió del Random Forest al test](figures/28_matriu_confusio_test.png)
 
-| Mètrica | Test |
-| --- | ---: |
-| F1 macro | 0,6280 |
-| Accuracy | 0,6606 |
-| Recall rock | 0,3431 |
+| Mètrica        | Test   |
+| -------------- | ------:|
+| F1 macro       | 0,6280 |
+| Accuracy       | 0,6606 |
+| Recall rock    | 0,3431 |
 | Precision rock | 0,4118 |
 
 L’F1 macro de test és semblant al de validació creuada (0,6158). El model detecta el 34,3 % de les cançons de rock del test.
 
 ## 16. Revisió de les etiquetes
 
-Una revisió no aleatòria d’11 cançons conflictives de desenvolupament mostra etiquetes de rock compatibles amb fonts externes, com [*505*](https://axis.wmg.com/h/sellsheets/2-26-13_3-5-13.pdf#page=3), i casos discutibles, com [*A Que No Me Dejas*](https://music.apple.com/us/album/a-que-no-me-dejas-feat-alejandro-fern%C3%A1ndez-single/1444889608). Les etiquetes poden contribuir als errors, però aquesta mostra no permet quantificar-ne l’efecte ni explicar tots els errors.
+Hem contrastat amb fonts externes algunes cançons de desenvolupament etiquetades com a rock. Hi ha errors en què l’etiqueta és compatible amb les fonts: [*505* d’Arctic Monkeys](https://axis.wmg.com/h/sellsheets/2-26-13_3-5-13.pdf#page=3) pertany a un àlbum classificat com a rock i [*All the Small Things* de blink-182](https://en.wikipedia.org/wiki/All_the_Small_Things) es descriu com a pop-punk i punk rock; els quatre models inicials les classificaven com a metal.
+
+També hi ha etiquetes discutibles: [*A Que No Me Dejas* d’Alejandro Sanz i Alejandro Fernández](https://music.apple.com/us/album/a-que-no-me-dejas-feat-alejandro-fern%C3%A1ndez-single/1444889608) apareix com a pop llatí, tot i que [una altra font](https://musicbase.net/a-que-no-me-dejas) també inclou pop rock; [*A Thousand Years, Pt. 2* de Christina Perri i Steve Kazee](https://geerdes.media/apps/midifile/en/a-thousand-years-part-2-christina-perri-steve-kazee-36797.00.html) es classifica com a pop. La pertinença a més d’un gènere pot fer que una predicció diferent de l’etiqueta única sigui raonable.
+
+La revisió suggereix que les etiquetes poden contribuir als errors, però no els expliquen tots: també fallen cançons amb una etiqueta de rock recolzada per les fonts. Les mostres revisades són petites i no permeten quantificar l’efecte global de les etiquetes ni descartar que sigui important.
+
+## 17. Interpretació del resultat
+
+El Random Forest final obté un **F1 macro de 0,6280** i una **accuracy de 0,6606** al test. L’F1 macro dona el mateix pes a cada gènere, de manera que els resultats baixos d’una classe afecten la mitjana encara que el model identifiqui bé altres classes. La matriu de l’apartat 15 mostra diferències clares: el model encerta **145 de 159** cançons de classical, però només **35 de 102** de rock i **59 de 131** de pop.
+
+En el test, el model classifica **38 de les 102 cançons de rock com a metal** i **17 com a pop**. També hi ha confusió entre pop i hip-hop en les dues direccions: 31 cançons de pop es prediuen com a hip-hop i 24 de hip-hop com a pop. Això indica quines parelles concentren errors; no demostra per si sol per què es produeixen.
+
+### Solapament entre gèneres
+
+Les característiques no separen els gèneres de manera neta. En desenvolupament, les medianes d’energia són **0,884** per a metal, **0,692** per a rock i **0,616** per a pop. La mediana d’acousticness és **0,003**, **0,127** i **0,311**, respectivament. Són valors centrals: dins de cada gènere hi ha cançons amb característiques diferents i les distribucions se solapen.
+
+Això es veu en els errors de la SVM inicial: de les **407 cançons de rock** de desenvolupament, en prediu **133 com a metal** i **91 com a pop**. Les predites com a metal tenen una mediana d’energia de **0,829** i d’acousticness de **0,014**; les predites com a pop tenen medianes de **0,539** i **0,429**. Els errors segueixen, per tant, perfils diferents dins del mateix rock.
+
+La taula mostra exemples concrets de desenvolupament. Tots estan etiquetats com a rock i la SVM inicial els classifica en un altre gènere:
+
+| Cançó                                                      | Energia | Acousticness | Predicció de la SVM |
+| ---------------------------------------------------------- | -------:| ------------:| ------------------- |
+| *505* — Arctic Monkeys                                     | 0,866   | 0,00287      | Metal               |
+| *All the Small Things* — blink-182                         | 0,900   | 0,01090      | Metal               |
+| *A Great Big Sled* — The Killers i Toni Halliday           | 0,872   | 0,00223      | Metal               |
+| *Aaoge Tum Kabhi* — The Local Train                        | 0,863   | 0,01520      | Metal               |
+| *Afraid* — The Neighbourhood                               | 0,701   | 0,00892      | Metal               |
+| *A Que No Me Dejas* — Alejandro Sanz i Alejandro Fernández | 0,665   | 0,42400      | Pop                 |
+| *(Because) It’s Christmastime* — Chicago                   | 0,742   | 0,17200      | Pop                 |
+| *Algún Lugar Encontraré* — Andrés Calamaro i Carlos Vives  | 0,520   | 0,41200      | Pop                 |
+| *A Thousand Years, Pt. 2* — Christina Perri i Steve Kazee  | 0,281   | 0,61800      | Pop                 |
+
+En aquests exemples, les cançons predites com a metal tenen valors d’acousticness més baixos que les predites com a pop. L’energia també sol ser més alta, però hi ha excepcions: *(Because) It’s Christmastime* té més energia que *Afraid*. La taula il·lustra els perfils, però no prova que aquestes dues variables determinin la predicció: la SVM utilitza també les altres entrades. Els exemples corresponen a validació creuada de desenvolupament, no al test del Random Forest final. Els altres models inicials també fallen aquestes cançons, però no sempre prediuen el mateix gènere.
+
+El solapament també apareix entre gèneres diferents, com es veu a les distribucions de l’apartat 5. Per exemple, rock i metal comparteixen valors d’energia, i pop i hip-hop comparteixen valors de ballabilitat i acousticness. Les comparacions d’una variable ajuden a entendre el problema, però els models utilitzen diverses variables alhora i poden aprendre combinacions més complexes.
+
+### Errors compartits i pes de rock
+
+La regressió logística, KNN, la SVM i l’arbre inicials fallen tots quatre en **199 de les 407 cançons de rock** de desenvolupament. El Random Forest n’encerta 20, però continua fallant les altres 179. Per exemple, aquests models prediuen *505* d’Arctic Monkeys com a metal. La coincidència suggereix que algunes cançons són difícils de distingir amb les variables utilitzades, tot i que no demostra que sigui impossible millorar el model.
+
+Donar més pes al rock ajuda a recuperar-ne més, però també augmenta les prediccions falses. En la prova amb la SVM, el pes 1,2 fa pujar el recall de rock de **0,2530 a 0,3488**, mentre que la precision baixa de **0,4412 a 0,3997**. És un compromís entre detectar més cançons de rock i mantenir fiables les prediccions d’aquesta classe.
+
+### Confiança de les prediccions
+
+En validació creuada sobre desenvolupament, agrupem les prediccions del Random Forest segons la probabilitat més alta assignada a un gènere:
+
+| Probabilitat màxima     | Cançons | Encerts |
+| ----------------------- | -------:| -------:|
+| Menys de 0,40           | 890     | 42,7 %  |
+| De 0,40 a menys de 0,50 | 604     | 52,0 %  |
+| De 0,50 a menys de 0,60 | 387     | 63,0 %  |
+| De 0,60 a menys de 0,70 | 289     | 78,9 %  |
+| De 0,70 a menys de 0,80 | 235     | 85,5 %  |
+| De 0,80 a menys de 0,90 | 248     | 93,5 %  |
+| 0,90 o més              | 398     | 97,7 %  |
+
+El model assigna una probabilitat màxima inferior a **0,50** a **1.494 de les 3.051 cançons**. En aquest grup es concentren **800 dels 1.063 errors**. En canvi, de les **646** prediccions amb una puntuació d’almenys **0,80**, el model n’encerta **621**.
+
+El model tendeix a encertar més quan assigna una puntuació més alta al gènere predit. Globalment, el fet que moltes prediccions tinguin una puntuació màxima baixa i que s’hi concentrin molts errors és compatible amb una separació difusa entre alguns gèneres: amb les variables disponibles, el model sovint no troba un únic gènere clarament diferenciat.
+
+## 18. Conclusió
+
+El procés ha mostrat que classificar el gènere musical és més complex que trobar el model amb la puntuació més alta. Abans d’entrenar-los, hem hagut de tractar les cançons repetides i els grups amb diverses etiquetes. Aquesta neteja redueix el risc d’avaluar el model amb còpies de cançons ja vistes, però també fa que el resultat descrigui una mostra filtrada i deixi fora casos en què una cançó pot pertànyer a més d’un gènere.
+
+La comparació de models ens ha obligat a valorar què volíem prioritzar. La MLP obté un F1 macro i un recall de rock més alts en validació creuada, mentre que el Random Forest amb `explicit` té una precision de rock més alta. Hem escollit aquest últim tenint en compte aquest compromís. Al test obté un **F1 macro de 0,6280** i una **accuracy de 0,6606**, però només detecta el **34,3 %** de les cançons etiquetades com a rock. Per tant, el resultat global és moderat i amaga una debilitat important en aquest gènere.
+
+L’anàlisi dels errors mostra que el problema no afecta tots els gèneres igual: al test, moltes cançons de rock es classifiquen com a metal o pop, i també hi ha confusions entre pop i hip-hop. Diversos models fallen en algunes de les mateixes cançons. Les variables disponibles capten diferències generals, però les seves distribucions se solapen i no descriuen tots els trets musicals que podrien ajudar a distingir els estils. Les etiquetes discutibles poden contribuir a alguns errors, encara que la revisió feta no permet determinar-ne l’efecte global.
+
+Com a prova exploratòria, hem tornat a entrenar el Random Forest només amb **classical, hip-hop, jazz i metal**. En el subconjunt corresponent del test obté un **F1 macro de 0,8417**, davant del **0,6280** de la prova amb sis gèneres. La diferència és coherent amb la dificultat observada en rock i pop.
+
+Finalment, les conclusions s’han d’interpretar dins de l’abast de l’estudi: hem treballat amb sis gèneres, una etiqueta per cançó i una partició que pot compartir artistes entre entrenament i avaluació. No podem assegurar el mateix rendiment en cançons amb diversos gèneres o d’artistes desconeguts. Una continuació possible seria disposar de característiques d’àudio més detallades i avaluar el model amb una mostra independent d’artistes nous.
