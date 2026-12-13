@@ -135,6 +135,10 @@ Hem comparat regressió logística, KNN, SVM i arbre de decisió amb validació 
 
 Hem tret `key` perquè, en les proves amb validació creuada, els models sense aquesta variable han obtingut un F1 macro similar o lleugerament superior. Així simplifiquem les dades d’entrada sense perdre rendiment en aquestes proves. Les variables numèriques s’escalen per a la regressió logística, KNN i SVM; l’arbre no necessita escalat. El preprocessament s’ajusta amb les dades d’entrenament de cada fold.
 
+### Baseline
+
+Com a referència utilitzem un classificador que prediu sempre la classe més freqüent de l'entrenament de cada fold, sense mirar les característiques. Amb els mateixos cinc folds de desenvolupament obté un **F1 macro de 0,0573** i una **accuracy de 0,2078**. Com que només prediu una classe a cada fold, no identifica les altres; els models de la comparació superen aquesta referència.
+
 ### Configuracions inicials
 
 | Model               | F1 macro | Desviació entre folds | Accuracy |
@@ -392,14 +396,20 @@ El model assigna una probabilitat màxima inferior a **0,50** a **1.494 de les 3
 
 El model tendeix a encertar més quan assigna una puntuació més alta al gènere predit. Globalment, el fet que moltes prediccions tinguin una puntuació màxima baixa i que s’hi concentrin molts errors és compatible amb una separació difusa entre alguns gèneres: amb les variables disponibles, el model sovint no troba un únic gènere clarament diferenciat.
 
+### Casos d’ús
+
+El cas d’ús principal és ajudar una persona que gestiona un catàleg musical a **revisar possibles inconsistències en les etiquetes**. El model proposa un dels sis gèneres estudiats i, si no coincideix amb l’etiqueta existent, la cançó es pot marcar per a revisió. Una discrepància no demostra que l’etiqueta sigui incorrecta: el model pot equivocar-se i una cançó pot encaixar en més d’un gènere. La decisió final correspon a la persona que revisa el catàleg.
+
+També podria ajudar a **etiquetar cançons noves** proposant un gènere perquè una persona l’accepti o el corregeixi. Les prediccions amb una puntuació màxima baixa requereixen especialment aquesta revisió. Les puntuacions no estan calibrades i no s’ha establert cap llindar operatiu; caldria validar-lo abans d’utilitzar-lo per prioritzar revisions. En tots dos usos, el sistema es limita als sis gèneres i necessita les característiques musicals i la metadada `explicit` disponibles en el moment de la predicció.
+
 ## 18. Conclusió
 
 El procés ha mostrat que classificar el gènere musical és més complex que trobar el model amb la puntuació més alta. Abans d’entrenar-los, hem hagut de tractar les cançons repetides i els grups amb diverses etiquetes. Aquesta neteja redueix el risc d’avaluar el model amb còpies de cançons ja vistes, però també fa que el resultat descrigui una mostra filtrada i deixi fora casos en què una cançó pot pertànyer a més d’un gènere.
 
 La comparació de models ens ha obligat a valorar què volíem prioritzar. La MLP obté un F1 macro i un recall de rock més alts en validació creuada, mentre que el Random Forest amb `explicit` té una precision de rock més alta. Hem escollit aquest últim tenint en compte aquest compromís. Al test obté un **F1 macro de 0,6280** i una **accuracy de 0,6606**, però només detecta el **34,3 %** de les cançons etiquetades com a rock. Per tant, el resultat global és moderat i amaga una debilitat important en aquest gènere.
 
-L’anàlisi dels errors mostra que el problema no afecta tots els gèneres igual: al test, moltes cançons de rock es classifiquen com a metal o pop, i també hi ha confusions entre pop i hip-hop. Diversos models fallen en algunes de les mateixes cançons. Les variables disponibles capten diferències generals, però les seves distribucions se solapen i no descriuen tots els trets musicals que podrien ajudar a distingir els estils. Les etiquetes discutibles poden contribuir a alguns errors, encara que la revisió feta no permet determinar-ne l’efecte global.
+L’anàlisi dels errors apunta que una part important de la dificultat és definir i separar categories tan àmplies com **pop i rock** amb la informació disponible. Al test, moltes cançons de rock es classifiquen com a metal o pop, i també hi ha confusions entre pop i hip-hop. Diversos models fallen en algunes de les mateixes cançons. Això suggereix que el problema no depèn només del model escollit: les característiques se solapen i una mateixa cançó pot encaixar en més d’un gènere, tot i que aquí se li exigeix una única etiqueta. Algunes etiquetes també són discutibles, però la revisió feta no permet quantificar-ne l’efecte ni descartar que el model es pugui millorar.
 
-Com a prova exploratòria, hem tornat a entrenar el Random Forest només amb **classical, hip-hop, jazz i metal**. En el subconjunt corresponent del test obté un **F1 macro de 0,8417**, davant del **0,6280** de la prova amb sis gèneres. La diferència és coherent amb la dificultat observada en rock i pop.
+Com a prova exploratòria sobre desenvolupament, hem avaluat amb validació creuada el Random Forest només amb **classical, hip-hop, jazz i metal**. Obté un **F1 macro de 0,8292** i una **accuracy de 0,8487**. La tasca té menys classes i utilitza la neteja inicial dels sis gèneres; per tant, no és directament comparable amb el problema de sis gèneres ni permet atribuir la diferència a una única causa.
 
-Finalment, les conclusions s’han d’interpretar dins de l’abast de l’estudi: hem treballat amb sis gèneres, una etiqueta per cançó i una partició que pot compartir artistes entre entrenament i avaluació. No podem assegurar el mateix rendiment en cançons amb diversos gèneres o d’artistes desconeguts. Una continuació possible seria disposar de característiques d’àudio més detallades i avaluar el model amb una mostra independent d’artistes nous.
+La quantitat i la varietat de dades també limiten l’estudi: de les 6.000 files inicials, després de la neteja i la partició queden **3.051 cançons de desenvolupament**, de les quals **407 són rock**. Més cançons independents i variades, amb etiquetes contrastades i característiques d’àudio més detallades, podrien ajudar el model a aprendre millor els diferents estils; caldria comprovar-ne l’efecte, perquè afegir dades no garanteix una millora. Finalment, la partició pot compartir artistes entre entrenament i avaluació, de manera que una mostra independent d’artistes nous permetria estudiar millor la generalització.
